@@ -144,9 +144,10 @@ function installHost({ cwd }) {
   };
   if (real && typeof real === "object") {
     // argv0 is a non-configurable data property, so a proxy must return the
-    // real value. Leave it alone: Go disables its built-in fetch transport
-    // only when argv0 starts with "node", and a path such as /usr/bin/node
-    // does not. gh installs its own fetch transport anyway.
+    // real value. Leave it alone. Go disables its built-in fetch transport
+    // only when argv0 has the prefix "node". A path such as /usr/bin/node
+    // does not, and workerd sets argv0 to "workerd". gh installs its own
+    // fetch transport anyway.
     globalThis.process = new Proxy(real, {
       get(target, prop, receiver) {
         if (prop === "cwd") return cwdFn;

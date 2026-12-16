@@ -2,10 +2,12 @@
 
 // Package wasmhttp sends gh's HTTP traffic through the host Fetch API.
 //
-// net/http on js/wasm already knows how to use fetch, but it turns that path
-// off when process.argv0 looks like Node. Node's own test harness and a
-// Worker with nodejs_compat can both look like that, which would leave gh
-// talking to an in-memory fake network. This transport always calls fetch.
+// net/http on js/wasm uses fetch unless process exists and argv0 has the
+// prefix "node", in which case it switches to an in-memory network
+// (go.dev/issue/57613). A Cloudflare Worker does not use that name: workerd's
+// nodejs process compat sets argv0 to "workerd". This transport does not rely
+// on that check. It always calls fetch, and it returns redirects to net/http
+// instead of letting fetch follow them.
 package wasmhttp
 
 import (

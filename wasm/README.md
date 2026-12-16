@@ -6,7 +6,7 @@ This directory builds `gh` as `GOOS=js GOARCH=wasm` and registers it as a `gh` c
 
 `GOOS=js GOARCH=wasm` with the standard Go toolchain (not TinyGo, not `wasip1`).
 
-`net/http` on this target can use the host `fetch` API, which is how a Worker isolate makes HTTP requests. The standard library turns that path off when `process.argv0` starts with `node`, so this build installs its own `http.RoundTripper` (`internal/wasmhttp`) that always calls `fetch`. go-gh uses `http.DefaultTransport` when it is not given one, so every gh client picks the transport up.
+`net/http` on this target can use the host `fetch` API, which is how a Worker isolate makes HTTP requests. Go turns that path off only when `process.argv0` has the prefix `node`. workerd sets `argv0` to `workerd`, so a Worker would not hit that check. This build still installs its own `http.RoundTripper` (`internal/wasmhttp`) so every request calls `fetch` and redirects are returned to `net/http`. go-gh uses `http.DefaultTransport` when it is not given one, so every gh client picks the transport up.
 
 The same runtime already speaks the callback-style `fs` object in `wasm_exec.js`. The glue in `wasm/computer` implements that object on top of an in-memory tree or a just-bash filesystem, and it supplies `process.cwd` / `chdir`, argv, and env. stdin, stdout, and stderr are the command's streams.
 

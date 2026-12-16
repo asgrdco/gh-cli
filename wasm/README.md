@@ -12,7 +12,7 @@ The same runtime already speaks the callback-style `fs` object in `wasm_exec.js`
 
 `wasip1` was the other serious option. Its argv, env, and stdio map cleanly onto a WASI shim, but preview 1 has no `fetch`, and Go's WASI network is sockets, which a Worker does not have. A custom `//go:wasmimport` transport would be extra host glue for the same HTTP result, with a second filesystem bridge. TinyGo would be smaller, and it does not compile this module graph (reflection-heavy cobra/yaml/json, plus packages that need the full standard library).
 
-Tradeoff: the binary is still large. The trimmed `bin/gh.wasm` is 38,006,070 bytes, 8,394,689 bytes gzipped (down from 53,451,557 and 11,458,299). That is too big to inline in a Worker script, so the shell command fetches the wasm from a URL. `github.com/mgutz/ansi` is about 100 KB of object code and stays linked: `pkg/iostreams` and `go-gh`'s template package both call it. The wasm survey hook does not. `--jq` is not built in; filter with the shell `jq` command. `--template` stays. Its unique dependencies (sprig and friends) are about 6.1 MB of object code, and removing the flag would touch every JSON command.
+Tradeoff: the binary is still large. The trimmed `bin/gh.wasm` is 36,677,627 bytes, 8,107,055 bytes gzipped (down from 53,451,557 and 11,458,299). That is too big to inline in a Worker script, so the shell command fetches the wasm from a URL. `github.com/mgutz/ansi` is about 100 KB of object code and stays linked: `pkg/iostreams` still calls it. The wasm survey hook does not. `--jq` and `--template` are not built in; filter with the shell `jq` command. Plain `gh api` output does not use a template.
 
 ## Build
 
@@ -90,7 +90,7 @@ These are stubbed or they fail with an explicit error. They need something a Wor
 | `gh send-telemetry` | The native command links the protobuf telemetry payload. The wasm build returns an error instead. |
 | Rendered markdown (`glamour` / Chroma) | Chroma's lexer tables were about 8 MB of the wasm image. Views print the markdown source. |
 | Two-column `gh status` | That layout is lipgloss. Sections are printed in order. `go-gh` still links lipgloss for table cell width. |
-| `--jq` / `-q` | gojq was about 2 MB of the linked image. The flag returns an error. Pipe the JSON to the shell `jq` command: `gh api ... \| jq '<expr>'`. |
+| `--jq` / `-q` and `--template` / `-t` | gojq and the Go template stack (sprig and the rest) are not linked. Both flags return an error. Pipe JSON to the shell `jq` command. Plain `gh api` output is unchanged. |
 | `gh codespace` | dev tunnels, SSH, and an interactive terminal. |
 | Extensions | Installing or execing an extension binary needs a process. `gh extension browse` is the stub above. |
 | SSH signing, gpg, credential helpers that exec | Same process limit. |

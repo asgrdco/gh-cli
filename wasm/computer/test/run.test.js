@@ -47,6 +47,37 @@ test("gh api uses fetch and the shell jq command filters the JSON", async () => 
   }
 });
 
+test("gh api --template tells the caller to pipe to jq", async () => {
+  const result = await runGh({
+    args: ["api", "repos/cli/cli", "--template", "{{.full_name}}"],
+    env: { GH_TOKEN: "gho_test_token" },
+    wasm,
+    fetch: async () =>
+      new Response('{"full_name":"cli/cli"}\n', {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+  });
+  assert.notEqual(result.exitCode, 0);
+  assert.match(result.stderr, /--template is not available in this wasm build/);
+  assert.match(result.stderr, /gh pr list --json number,title \| jq/);
+});
+
+test("gh api without --template still prints JSON", async () => {
+  const result = await runGh({
+    args: ["api", "repos/cli/cli"],
+    env: { GH_TOKEN: "gho_test_token" },
+    wasm,
+    fetch: async () =>
+      new Response('{"full_name":"cli/cli"}\n', {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+  });
+  assert.equal(result.exitCode, 0, result.stderr);
+  assert.match(result.stdout, /"full_name":\s*"cli\/cli"/);
+});
+
 test("gh api --jq tells the caller to pipe to jq", async () => {
   const result = await runGh({
     args: ["api", "repos/cli/cli", "--jq", ".full_name"],

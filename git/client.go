@@ -73,6 +73,9 @@ func (c *Client) Copy() *Client {
 }
 
 func (c *Client) Command(ctx context.Context, args ...string) (*Command, error) {
+	if err := gitSubprocessError(); err != nil {
+		return nil, err
+	}
 	if c.RepoDir != "" {
 		args = append([]string{"-C", c.RepoDir}, args...)
 	}

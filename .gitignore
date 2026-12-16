@@ -1,4 +1,7 @@
 /bin
+/wasm/computer/node_modules
+/wasm/computer/vendor
+/wasm/computer/generated
 /share/bash-completion/completions
 /share/fish/vendor_completions.d
 /share/man/man1

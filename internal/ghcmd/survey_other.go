@@ -30,3 +30,7 @@ func configureSurveyColors(colorEnabled bool) {
 func isTerminalInterrupt(err error) bool {
 	return errors.Is(err, terminal.InterruptErr)
 }
+
+func paint(style, text string) string {
+	return ansi.Color(text, style)
+}

@@ -12,7 +12,7 @@ The same runtime already speaks the callback-style `fs` object in `wasm_exec.js`
 
 `wasip1` was the other serious option. Its argv, env, and stdio map cleanly onto a WASI shim, but preview 1 has no `fetch`, and Go's WASI network is sockets, which a Worker does not have. A custom `//go:wasmimport` transport would be extra host glue for the same HTTP result, with a second filesystem bridge. TinyGo would be smaller, and it does not compile this module graph (reflection-heavy cobra/yaml/json, plus packages that need the full standard library).
 
-Tradeoff: the binary is large. The last local build of `bin/gh.wasm` was about 51 MB, about 11 MB gzipped. That is too big to inline in a Worker script, so the shell command fetches the wasm from a URL.
+Tradeoff: the binary is still large. The trimmed `bin/gh.wasm` is 40,035,748 bytes, 8,775,183 bytes gzipped (down from 53,451,557 and 11,458,299). That is too big to inline in a Worker script, so the shell command fetches the wasm from a URL. `github.com/mgutz/ansi` is about 100 KB of object code and stays linked: `pkg/iostreams` and `go-gh`'s template package both call it. The wasm survey hook does not.
 
 ## Build
 
@@ -72,7 +72,7 @@ Outside WorkerShellBackend, `defineGhCommand({ wasm })` from `wasm/computer/src/
 
 ## What works
 
-API-backed commands whose inputs are flags, env, stdin, or files: `gh api`, and the REST/GraphQL commands that share that client (`repo view` / `list`, `issue` and `pr` `list` / `view` / `create` / `comment`, and the rest of the tree that does not need a subprocess). Authentication is `GH_TOKEN`, `GITHUB_TOKEN`, or `GH_ENTERPRISE_TOKEN`. Config reads and writes go through the virtual filesystem (`HOME` defaults to `/home/gh`).
+API-backed commands whose inputs are flags, env, stdin, or files: `gh api`, and the REST/GraphQL commands that share that client (`repo view` / `list`, `issue` and `pr` `list` / `view` / `create` / `comment`, and the rest of the tree that does not need a subprocess). Issue, PR, and repo views print the markdown source. `gh status` prints its sections one after another instead of in two columns. Authentication is `GH_TOKEN`, `GITHUB_TOKEN`, or `GH_ENTERPRISE_TOKEN`. Config reads and writes go through the virtual filesystem (`HOME` defaults to `/home/gh`).
 
 ## What does not, and why
 
@@ -87,6 +87,9 @@ These are stubbed or they fail with an explicit error. They need something a Wor
 | External editor (`--body` prompts) | No process to spawn `$EDITOR`. Pass `--body` or `--body-file`. |
 | Pagers | stdout is not a TTY, so gh does not start one. |
 | `gh attestation`, `gh release verify` / `verify-asset` | sigstore and in-toto do not compile (`unix.Access` and similar). |
+| `gh send-telemetry` | The native command links the protobuf telemetry payload. The wasm build returns an error instead. |
+| Rendered markdown (`glamour` / Chroma) | Chroma's lexer tables were about 8 MB of the wasm image. Views print the markdown source. |
+| Two-column `gh status` | That layout is lipgloss. Sections are printed in order. `go-gh` still links lipgloss for table cell width. |
 | `gh codespace` | dev tunnels, SSH, and an interactive terminal. |
 | Extensions | Installing or execing an extension binary needs a process. `gh extension browse` is the stub above. |
 | SSH signing, gpg, credential helpers that exec | Same process limit. |

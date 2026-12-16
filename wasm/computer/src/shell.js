@@ -8,9 +8,9 @@
 // under another name. The original's ./chunk-*.js imports still resolve
 // because those modules stay in the table.
 //
-// The wasm binary is fetched from wasmURL rather than inlined. The build is
-// about 50 MB (about 11 MB gzip), which is too large to put in the Worker
-// script. The Dynamic Worker needs egress that allows both wasmURL and
+// The wasm binary is fetched from wasmURL rather than inlined. The trimmed
+// build is about 40 MB (about 9 MB gzip), which is too large to put in the
+// Worker script. The Dynamic Worker needs egress that allows both wasmURL and
 // api.github.com. Pass egress: { mode: "direct" } for open outbound fetch.
 
 import { runtimeSources } from "../generated/runtime-sources.js";

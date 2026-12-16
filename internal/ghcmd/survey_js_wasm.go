@@ -2,12 +2,8 @@
 
 package ghcmd
 
-import "github.com/mgutz/ansi"
-
-func configureSurveyColors(colorEnabled bool) {
-	if !colorEnabled {
-		ansi.DisableColors(true)
-	}
-}
+func configureSurveyColors(bool) {}
 
 func isTerminalInterrupt(error) bool { return false }
+
+func paint(_, text string) string { return text }

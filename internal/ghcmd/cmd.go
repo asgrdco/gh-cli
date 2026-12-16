@@ -32,7 +32,6 @@ import (
 	ghauth "github.com/cli/go-gh/v2/pkg/auth"
 	xcolor "github.com/cli/go-gh/v2/pkg/x/color"
 	"github.com/cli/safeexec"
-	"github.com/mgutz/ansi"
 	"github.com/spf13/cobra"
 )
 
@@ -247,14 +246,14 @@ func Main() exitCode {
 			return exitOK
 		}
 		fmt.Fprintf(stderr, "\n\n%s %s → %s\n",
-			ansi.Color("A new release of gh is available:", "yellow"),
-			ansi.Color(strings.TrimPrefix(buildVersion, "v"), "cyan"),
-			ansi.Color(strings.TrimPrefix(newRelease.Version, "v"), "cyan"))
+			paint("yellow", "A new release of gh is available:"),
+			paint("cyan", strings.TrimPrefix(buildVersion, "v")),
+			paint("cyan", strings.TrimPrefix(newRelease.Version, "v")))
 		if isHomebrew {
 			fmt.Fprintf(stderr, "To upgrade, run: %s\n", "brew upgrade gh")
 		}
 		fmt.Fprintf(stderr, "%s\n\n",
-			ansi.Color(newRelease.URL, "yellow"))
+			paint("yellow", newRelease.URL))
 	}
 
 	return exitOK

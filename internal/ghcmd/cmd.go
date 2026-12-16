@@ -14,8 +14,6 @@ import (
 	"strings"
 	"time"
 
-	surveyCore "github.com/AlecAivazis/survey/v2/core"
-	"github.com/AlecAivazis/survey/v2/terminal"
 	"github.com/cli/cli/v2/api"
 	"github.com/cli/cli/v2/internal/agents"
 	"github.com/cli/cli/v2/internal/build"
@@ -154,20 +152,7 @@ func Main() exitCode {
 		updateMessageChan <- rel
 	}()
 
-	if !cmdFactory.IOStreams.ColorEnabled() {
-		surveyCore.DisableColor = true
-		ansi.DisableColors(true)
-	} else {
-		// override survey's poor choice of color
-		surveyCore.TemplateFuncsWithColor["color"] = func(style string) string {
-			switch style {
-			case "white":
-				return ansi.ColorCode("default")
-			default:
-				return ansi.ColorCode(style)
-			}
-		}
-	}
+	configureSurveyColors(cmdFactory.IOStreams.ColorEnabled())
 
 	// Enable running gh from Windows File Explorer's address bar. Without this, the user is told to stop and run from a
 	// terminal. With this, a user can clone a repo (or take other actions) directly from explorer.
@@ -204,7 +189,7 @@ func Main() exitCode {
 		} else if err == cmdutil.PendingError {
 			return exitPending
 		} else if cmdutil.IsUserCancellation(err) {
-			if errors.Is(err, terminal.InterruptErr) {
+			if isTerminalInterrupt(err) {
 				// ensure the next shell prompt will start on its own line
 				fmt.Fprint(stderr, "\n")
 			}

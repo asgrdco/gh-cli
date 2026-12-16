@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/atotto/clipboard"
 	"github.com/cli/cli/v2/api"
 	"github.com/cli/cli/v2/internal/browser"
 	"github.com/cli/cli/v2/internal/featuredetection"
@@ -72,7 +71,7 @@ func AuthFlow(httpClient *http.Client, oauthHost string, IO *iostreams.IOStreams
 		RequestRefreshToken: requestRefreshToken,
 		DisplayCode: func(code, verificationURL string) error {
 			if isCopyToClipboard {
-				err := clipboard.WriteAll(code)
+				err := writeClipboard(code)
 				if err == nil {
 					fmt.Fprintf(w, "%s One-time code (%s) copied to clipboard\n", cs.Yellow("!"), cs.Bold(code))
 					return nil

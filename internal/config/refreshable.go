@@ -960,8 +960,10 @@ func ignoreTerminationSignals(notice io.Writer) (release func()) {
 	done := make(chan struct{})
 	stopped := make(chan struct{})
 	pipeCh := make(chan os.Signal, 1)
-	notifySignals(ch, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
-	notifySignals(pipeCh, syscall.SIGPIPE)
+	notifySignals(ch, terminationSignals()...)
+	if sig := pipeSignal(); sig != nil {
+		notifySignals(pipeCh, sig)
+	}
 	go func() {
 		defer close(stopped)
 		select {

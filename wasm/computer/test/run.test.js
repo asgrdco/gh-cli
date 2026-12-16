@@ -18,9 +18,10 @@ test("gh version runs under the wasm runtime", async () => {
   assert.match(result.stdout, /gh version/);
 });
 
-test("gh api uses fetch and reads a request body from the virtual filesystem", async () => {
+test("gh api uses fetch and the shell jq command filters the JSON", async () => {
   const seen = [];
-  const fetchImpl = async (url, init) => {
+  const previous = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
     seen.push({ url: String(url), method: init?.method, body: init?.body });
     const payload = JSON.stringify({ full_name: "cli/cli", private: false });
     return new Response(payload, {
@@ -28,18 +29,38 @@ test("gh api uses fetch and reads a request body from the virtual filesystem", a
       headers: { "content-type": "application/json" },
     });
   };
+  try {
+    const bash = new Bash({
+      customCommands: [defineGhCommand({ wasm })],
+      cwd: "/",
+    });
+    const result = await bash.exec("gh api repos/cli/cli | jq -r .full_name", {
+      env: { GH_TOKEN: "gho_test_token", GH_NO_UPDATE_NOTIFIER: "1" },
+    });
+    assert.equal(result.exitCode, 0, result.stderr);
+    assert.equal(result.stdout.trim(), "cli/cli");
+    assert.equal(seen.length, 1);
+    assert.match(seen[0].url, /api\.github\.com\/repos\/cli\/cli$/);
+    assert.equal(seen[0].method, "GET");
+  } finally {
+    globalThis.fetch = previous;
+  }
+});
 
+test("gh api --jq tells the caller to pipe to jq", async () => {
   const result = await runGh({
     args: ["api", "repos/cli/cli", "--jq", ".full_name"],
     env: { GH_TOKEN: "gho_test_token" },
     wasm,
-    fetch: fetchImpl,
+    fetch: async () =>
+      new Response('{"full_name":"cli/cli"}\n', {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
   });
-  assert.equal(result.exitCode, 0, result.stderr);
-  assert.equal(result.stdout.trim(), "cli/cli");
-  assert.equal(seen.length, 1);
-  assert.match(seen[0].url, /api\.github\.com\/repos\/cli\/cli$/);
-  assert.equal(seen[0].method, "GET");
+  assert.notEqual(result.exitCode, 0);
+  assert.match(result.stderr, /--jq is not available in this wasm build/);
+  assert.match(result.stderr, /\| jq "\.full_name"/);
 });
 
 test("gh api --input reads stdin from the caller", async () => {
